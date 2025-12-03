@@ -154,7 +154,6 @@ def compute_optimal_and_lp_cost(D, a, P0_all, P1_all, R0_all, R1_all, NUM_DAMAGE
                     if activation_profile == lp_action_profile:
                         V_lp[s] = sum(R) - g_lp + value_lp
 
-                        # --- compute TD error for this state (for g estimation) ---
                         td_error_lp = sum(R) + value_lp - V_lp_old[s]
                         td_errors_lp.append(td_error_lp)
 

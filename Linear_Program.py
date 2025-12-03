@@ -39,16 +39,16 @@ def linear_program(P0, P1, R0, R1, alpha, NUM_MACHINES = 3, NUM_DAMAGE_STATES = 
 
     if discount is not None:
         print("In discounted linear program")
-        variables = LpVariable.dicts("Y", (states, actions), lowBound=0.0)
+        variables = LpVariable.dicts("Y", (states, actions), lowBound=0.0, upBound=1.0)
         prob += lpSum([R[a][s]*variables[s][a] for a in actions for s in states])
         prob += lpSum([variables[s][1] for s in states]) == alpha
         for m in range(NUM_MACHINES):
             machine_states = list(range(m * NUM_DAMAGE_STATES, (m + 1) * NUM_DAMAGE_STATES))
-            print(f"machine states = {machine_states}")
+            #print(f"machine states = {machine_states}")
             for d in range(NUM_DAMAGE_STATES):
-                print(f"d = {d}, initial_state[m] = {initial_state[m]}")
+                #print(f"d = {d}, initial_state[{m}] = {initial_state[m]}")
                 phi_s = 1.0 if d == initial_state[m] else 0.0
-                print(f"phi_s = {phi_s}")
+                #print(f"phi_s = {phi_s}")
                 prob += (
                         lpSum([variables[m * NUM_DAMAGE_STATES + d][a] for a in actions])
                         == discount * lpSum([
@@ -58,10 +58,11 @@ def linear_program(P0, P1, R0, R1, alpha, NUM_MACHINES = 3, NUM_DAMAGE_STATES = 
                     )
         
         prob.solve(PULP_CBC_CMD(msg=1))
+        prob.writeLP("debug_model.lp")
         opt_prob = value(prob.objective)
         print(f"Total number of constraints = {len(prob.constraints)}")
-        # for name, constraint in prob.constraints.items():
-        #     print(f"{name}: {constraint}")
+        for name, constraint in prob.constraints.items():
+            print(f"{name}: {constraint}")
         name,c = list(prob.constraints.items())[0]
         gamma = c.pi
         T = 1000
@@ -107,8 +108,8 @@ def linear_program(P0, P1, R0, R1, alpha, NUM_MACHINES = 3, NUM_DAMAGE_STATES = 
         prob.solve(PULP_CBC_CMD(msg=1))
         opt_prob = value(prob.objective)
         print(f"Total number of constraints = {len(prob.constraints)}")
-        # for name, constraint in prob.constraints.items():
-        #     print(f"{name}: {constraint}")
+        for name, constraint in prob.constraints.items():
+            print(f"{name}: {constraint}")
         name,c = list(prob.constraints.items())[0]
         gamma = c.pi
         T = 1000
@@ -127,5 +128,11 @@ def linear_program(P0, P1, R0, R1, alpha, NUM_MACHINES = 3, NUM_DAMAGE_STATES = 
             I[s] = Q[0][1][s] - Q[0][0][s]
             if abs(I[s]) < 5*1e-7:
                 I[s] = 0
-
+    
+    print("--------------------variables -------------------")
+    for s in states:
+        for a in actions:
+            print(f"Y[{s}][{a}] = {variables[s][a].varValue}")
+    print(f"---------------------lp ordering = {list(np.argsort(-I))}------------------")
+    print(f"---------------------lp indices = {I}-------------------------")
     return list(np.argsort(-I)), I, opt_prob
